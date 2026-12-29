@@ -133,7 +133,7 @@ import EvansLanoue
 LEAN
 ```
 
-The expected axiom list is `[propext, Classical.choice, Quot.sound]`. The proposition is defined in the statement module and proved in the proof module. No checkout of the Left to Solve repository is needed.
+The expected axiom list is `[propext, Classical.choice, Quot.sound]`. The proposition is defined in the statement module and proved in the proof module. No checkout of the [open-math-agents repository](https://github.com/lefttosolve2/open-math-agents) is needed.
 
 ## 5. Consequences and connections
 
