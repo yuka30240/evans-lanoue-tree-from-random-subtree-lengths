@@ -1699,7 +1699,9 @@ theorem stem_select (E : Family α) (S : Finset α) (n : ℕ) :
     rw [hist_step hs,map_sum]
     refine Finset.sum_congr rfl fun x hx => ?_
     rw [testLetter_push,cost_empty,Nat.sub_zero,cost_single,Nat.cast_sum,Finset.sum_smul]
-    exact Finset.sum_congr rfl fun p _ => by by_cases hx : x ∈ p.1 <;> simp [hx] <;> rfl
+    refine Finset.sum_congr rfl fun p _ => ?_
+    by_cases hp : x ∈ p.1 <;> simp [hp]
+    rfl
   | succ n ih =>
     have hm (x : α) : (stemTest n).op (hist (S.erase x) (after (cost E) x)) =
         ∑ p ∈ E, (p.2 : ℚ) • (if x ∈ p.1 then 0 else
@@ -2807,6 +2809,7 @@ theorem scale_hist (c : ℕ) (S : Finset α) (f : Finset α → ℕ) :
 
 def blend (c : ℕ) (f g : Finset α → ℕ) (A : Finset α) := c * f A + g A
 
+omit [DecidableEq α] in
 theorem blend_gains (hf : Monotone f) (hg : Monotone g) (hc : g S < c)
     {A B : Finset α} (ha : A ⊆ B) (hb : B ⊆ S) :
     (blend c f g B - blend c f g A) % c = g B - g A ∧
@@ -2911,6 +2914,7 @@ theorem hist_last (e : Code) (hf : Monotone f) (hg : Monotone g) (hc : g S < e.c
   rw [last,(blend_gains hf hg hc (Finset.subset_insert ..) (Finset.insert_subset hx ha)).1,
     Nat.mul_sub]
 
+omit [DecidableEq α] in
 theorem pay_gain (e : Code) (hf : Monotone f) (hg : Monotone g) (hc : g S < e.c)
     {x : α} (hx : x ∈ S) :
     e.first (blend e.c f g {x} - blend e.c f g ∅) = e.pay f g {x} - e.pay f g ∅ := by
@@ -2920,6 +2924,7 @@ theorem pay_gain (e : Code) (hf : Monotone f) (hg : Monotone g) (hc : g S < e.c)
   have := Nat.mul_le_mul_left e.b (hg (Finset.empty_subset {x}))
   omega
 
+omit [DecidableEq α] in
 theorem rest_gain (e : Code) (hf : Monotone f) (hg : Monotone g) (hc : g S < e.c)
     {x : α} (hx : x ∈ S) {D : ℕ} (h0 : f ∅ ≤ D + g ∅) :
     e.rest (D + g ∅ - f ∅) (blend e.c f g {x} - blend e.c f g ∅) =
@@ -2930,6 +2935,7 @@ theorem rest_gain (e : Code) (hf : Monotone f) (hg : Monotone g) (hc : g S < e.c
   have := hg (Finset.empty_subset {x})
   omega
 
+omit [DecidableEq α] in
 theorem pay_eq (e : Code) (f g : Finset α → ℕ) {D : ℕ} (he : f ∅ ≤ D + g ∅) :
     e.a * D + (e.a+e.b)*g ∅ = e.a*(D + g ∅ - f ∅) + e.pay f g ∅ := by
   rw [pay,add_mul,Nat.mul_sub,mul_add]
@@ -3675,7 +3681,7 @@ theorem Trial.twist_eq (t : Trial c s E S F T) (n : ℕ) (hn : n+1 ≤ S.card) :
   rw [← t.h.nested.signal_total t.h.simple _ _ _ t.h.root,
       ← t.g.nested.signal_total t.g.simple _ _ _ t.g.root,t.obs,hs]
 
-theorem Align.transfer (a : Align c s E S F T (k+1)) (hk : k < S.card)
+theorem Align.transfer (a : Align c s E S F T (k+1))
     (hp : p ∈ above E S s k) (hu : u ∈ above F T s k) (m : Match c E S p F T u)
     {n : ℕ} (he : k = n+1) : sideSuffix E p S n = sideSuffix F u T n := by
   have t := a.trial
@@ -3700,7 +3706,7 @@ theorem Align.signal_eq {n : ℕ} (a : Align c s E S F T (n+2)) (hk : n+1 < S.ca
       obtain ⟨hp',h1,h2⟩ := (mem_above t.h).mp hp
       obtain ⟨hu',h3,h4⟩ := (mem_above t.g).mp hu
       rw [m.signal (t.base _ hp') (t.base' _ hu') s,
-        a.transfer hk ((mem_above t.h).mpr ⟨hp',h1,by omega⟩)
+        a.transfer ((mem_above t.h).mpr ⟨hp',h1,by omega⟩)
           ((mem_above t.g).mpr ⟨hu',h3,by omega⟩) m rfl])
   rw [hs] at ht
   exact smul_right_injective _ (by exact_mod_cast Nat.factorial_ne_zero (n+1) :
@@ -3862,7 +3868,7 @@ theorem Align.step {n : ℕ} (a : Align c s E S F T (n+2))
         intro p hp u hu m
         obtain ⟨hp',h1,h2⟩ := (mem_above t.h).mp hp
         obtain ⟨hu',h3,h4⟩ := (mem_above t.g).mp hu
-        rw [m.correction,a.transfer hk ((mem_above t.h).mpr ⟨hp',h1,by omega⟩)
+        rw [m.correction,a.transfer ((mem_above t.h).mpr ⟨hp',h1,by omega⟩)
           ((mem_above t.g).mpr ⟨hu',h3,by omega⟩) m rfl])
     have hl : ∑ p ∈ level E S s (n+1), rootCorrection E p S =
         ∑ u ∈ level F T s (n+1), rootCorrection F u T := by
@@ -7132,7 +7138,7 @@ theorem forestSet_disjoint (h : ValidCuts o C) {I : Finset ↥(arms h)} {i : ↥
   obtain ⟨j,hj,hj'⟩ := (mem_forestSet h I x).mp hy
   exact Set.disjoint_left.mp (armSet_disjoint h (show i ≠ j by rintro rfl; contradiction)) hx hj'
 
-omit [DecidableEq α] in
+omit [Fintype α] [DecidableEq α] in
 theorem forestSet_insert (h : ValidCuts o C) (I : Finset ↥(arms h)) (i : ↥(arms h)) :
     forestSet h (insert i I) = armSet h i ∪ forestSet h I := by
   ext x
@@ -7983,12 +7989,12 @@ structure Interval (E : Family α) (S : Finset α) (s : ℕ) (X Y : Set α) : Pr
   count : X.ncard = Y.ncard
   cuts : ∀ q ∈ proper E S s, q.1 ⊆ X ∨ q.1 ⊆ Y
 
-omit [DecidableEq α] in
+omit [Finite α] [DecidableEq α] in
 theorem Interval.swap (h : Interval E S s X Y) : Interval E S s Y X :=
   ⟨h.tree,h.part.symm,(Set.union_comm ..).trans h.cover,h.count.symm,
-    fun q hq => (h.cuts _ hq).symm⟩
+    fun q hq => (h.cuts q hq).symm⟩
 
-omit [DecidableEq α] in
+omit [Finite α] [DecidableEq α] in
 theorem Rooted.interval (h : Rooted E S s) (hl : ¬Large E S s) (hp : HalfEdge E S p) :
     Interval E S s p.1 ((↑S : Set α) \ p.1) := by
   have hs := h.below p hp.1
@@ -8082,7 +8088,7 @@ theorem Interval.unit (h : Interval E S s X Y) : UnitWord (halfHist E S X) := by
   have he : (labels X).Nonempty := Finset.coe_nonempty.mp (by rw [coe_labels]; exact h.live)
   exact ⟨mass_hist ..,hist_nil he _,_,weight_hist (cost_mono _) _⟩
 
-omit [DecidableEq α] in
+omit [Finite α] [DecidableEq α] in
 theorem Interval.cost_root (h : Interval E S s X Y) (ha : A.Nonempty) :
     cost E A = cost (proper E S s) A + s ∨ ¬(↑A : Set α) ⊆ ↑S := by
   by_cases hs : (↑A : Set α) ⊆ ↑S
@@ -8093,7 +8099,7 @@ theorem Interval.cost_root (h : Interval E S s X Y) (ha : A.Nonempty) :
     simp [he,proper,cost]
   exact Or.inr hs
 
-omit [DecidableEq α] in
+omit [Finite α] [DecidableEq α] in
 theorem Interval.sub (h : Interval E S s X Y) : X ⊆ ↑S := by
   rw [← h.cover]
   exact Set.subset_union_left
@@ -8138,7 +8144,7 @@ theorem Interval.body (h : Interval E S s X Y) :
   exact hist_union (by rw [← Finset.disjoint_coe,coe_labels,coe_labels]; exact h.part)
     (fun _ ha _ hb => h.proper_wings ha hb)
 
-omit [DecidableEq α] in
+omit [Finite α] [DecidableEq α] in
 theorem Rooted.active_total (h : Rooted E S s) :
     active E E S = cost (proper E S s) S := by
   rw [active,← Finset.add_sum_erase _ _ h.root]
@@ -8148,7 +8154,7 @@ theorem Rooted.active_total (h : Rooted E S s) :
   have hn := (h.proper_ssubset hq).2
   simp [activeTerm,hn]
 
-theorem Interval.length (h : Interval E S s X Y) [DecidableEq α] :
+theorem Interval.length (h : Interval E S s X Y) :
     active E E S = halfCost E S X (labels X) + halfCost E S Y (labels Y) +
       (bar E X + bar E Y) := by
   rw [h.tree.active_total]
@@ -8180,7 +8186,7 @@ theorem Interval.bound (h : Interval E S s X Y) (p : Set α × ℕ) (hp : p ∈ 
   · exact Set.ncard_le_ncard hx
   · rw [h.count]; exact Set.ncard_le_ncard hy
 
-omit [DecidableEq α] in
+omit [Finite α] [DecidableEq α] in
 theorem Interval.off_eq (h : Interval E S s X Y) : off E X = wing E Y := by
   ext q
   simp only [off,wing,Finset.mem_filter]
@@ -8444,6 +8450,7 @@ theorem planted_identify (h : ValidCuts o C) (g : ValidCuts r D)
 
 variable [Fintype α] [Fintype β] {h : ValidCuts o C} {g : ValidCuts r D}
 
+omit [Finite α] [DecidableEq α] in
 theorem reverse_unique (he : k+n = Fintype.card α) (hc : slices h n = {(S,s)}) :
     slices h k = {(Sᶜ,s)} := by
   have hh := mem_slices.mp (show (S,s) ∈ slices h n by simp [hc])
@@ -8948,13 +8955,11 @@ end EvansWord
 namespace EvansLanoue
 open EvansWord EvansTree Polynomial
 open scoped Classical
-variable {α : Type} [Fintype α] [DecidableEq α] {o : α}
+variable {α : Type} {o : α}
     {C : Set (Set α × ℕ)} {S T A : Set α} {s t : ℕ}
 
-omit [Fintype α] [DecidableEq α] in
 theorem hitsBoth_compl (A S : Set α) : HitsBoth A Sᶜ ↔ HitsBoth A S := by
   simp [HitsBoth,and_comm]
-
 
 theorem glue_term (h : Compatible S T) (ha : HitsBoth A S) (t : ℕ) :
     spanTerm (S ∪ A) (T,t) + spanTerm (Sᶜ ∪ A) (T,t) =
@@ -8984,7 +8989,6 @@ theorem glue_term (h : Compatible S T) (ha : HitsBoth A S) (t : ℕ) :
   · exact both T (Or.inr ht)
   · simpa only [spanTerm,hitsBoth_compl] using both Tᶜ ht
 
-omit [Fintype α] [DecidableEq α] in
 theorem span_cut_term (h : Compatible S T) (t : ℕ) :
     spanTerm Set.univ (T,t) =
       spanTerm S (T,t) + spanTerm Sᶜ (T,t) +
@@ -9148,6 +9152,7 @@ open scoped Classical
 variable {α : Type} [Fintype α] [DecidableEq α] {o r : α}
     {C D : Set (Set α × ℕ)} {S T : Set α} {m s n : ℕ}
 
+omit [Fintype α] [DecidableEq α] in
 theorem SameCuts.symm (he : SameCuts C D) : SameCuts D C := by
   obtain ⟨π,hπ⟩ := he
   refine ⟨π.symm, fun S t => ?_⟩
@@ -9318,7 +9323,7 @@ theorem restricted_terminal (h : ValidCuts o C) (hk : 0 < k) (he : k+(n+1) = P.n
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun p _ => ?_
   have hh : labels (P ∩ p.1) ⊆ labels P := fun _ hx => mem_labels.mpr (mem_labels.mp hx).1
-  simp [ite_smul,hh,uword]
+  simp [ite_smul,hh]
 
 end EvansLanoue
 
@@ -9340,6 +9345,7 @@ structure Mid (h : ValidCuts o C) (S : Set α) (s k d : ℕ) : Prop where
   large : d < k
   gap : Gap C (k+d) (k+1)
 
+omit [Fintype α] in
 theorem Mid.flip (w : Mid h S s k d) : Mid h Sᶜ s k d :=
   ⟨AllCuts.compl w.cut,w.size',by rw [compl_compl]; exact w.size,w.pos,w.large,w.gap⟩
 
@@ -9395,9 +9401,11 @@ structure Twin (h : ValidCuts o C) (S X Y : Set α) (s k d a b : ℕ) : Prop whe
   west : Wing h S X s k d a
   east : Wing h Sᶜ Y s k d b
 
+omit [Fintype α] in
 theorem Twin.flip (w : Twin h S X Y s k d a b) : Twin h Sᶜ Y X s k d b a :=
   ⟨w.east,by rw [compl_compl]; exact w.west⟩
 
+omit [Fintype α] in
 theorem Twin.separate (w : Twin h S X Y s k d a b) : Disjoint X Y :=
   Set.disjoint_left.mpr fun _ hx hy => w.east.cover hy (w.west.cover hx)
 
@@ -9413,10 +9421,12 @@ theorem Twin.slices (w : Twin h S X Y s k d a b) : slices h k = {(X,a),(Y,b)} :=
     · exact ⟨w.west.child,w.west.number⟩
     · exact ⟨w.east.child,w.east.number⟩
 
+omit [Fintype α] in
 theorem Twin.distinct (w : Twin h S X Y s k d a b) : (X,a) ≠ (Y,b) := by
   obtain ⟨x,hx⟩ := h.all_nonempty w.west.child
   exact fun he => Set.disjoint_left.mp w.separate hx (by rwa [← (Prod.mk.inj he).1])
 
+omit [Fintype α] in
 theorem Twin.lateral (w : Twin h S X Y s k d a b) :
     Xᶜ ∩ Yᶜ = (S \ X) ∪ (Sᶜ \ Y) := by
   have hw := w.west.cover
@@ -9549,7 +9559,7 @@ variable {α : Type} [Fintype α] [DecidableEq α] {o r : α}
     {C D : Set (Set α × ℕ)} {S X Y R P T Q : Set α} {k d s a b t n : ℕ}
     {h : ValidCuts o C} {g : ValidCuts r D}
 
-omit [DecidableEq α] in
+omit [Fintype α] [DecidableEq α] in
 theorem weighted_traces_eq (h : ValidCuts o C) (F : Set α × ℕ → W) :
     ∑ p ∈ h.all_finite.toFinset, F p =
       ∑ p ∈ h.all_finite.toFinset, F (p.1ᶜ,p.2) := by
@@ -9702,12 +9712,12 @@ theorem Twin.joint (w : Twin h S X Y s k d a a) (v : Twin g T P Q s k d a a)
   rw [traces_eq h g (show 0 < d+d by omega) (show 0 < k+k by omega) (by omega) (by omega) ho] at hh'
   exact smul_right_injective _ (by positivity : (a : ℚ)+a ≠ 0) (add_left_cancel hh')
 
-omit [DecidableEq α] in
+omit [Fintype α] [DecidableEq α] in
 theorem Twin.inter (w : Twin h S X Y s k d a b) : (Xᶜ ∩ Yᶜ) ∩ S = S \ X := by
   have he := w.east.cover
   grind
 
-omit [DecidableEq α] in
+omit [Fintype α] [DecidableEq α] in
 theorem Twin.inter' (w : Twin h S X Y s k d a b) : (Xᶜ ∩ Yᶜ) ∩ Sᶜ = Sᶜ \ Y := by
   rw [Set.inter_comm Xᶜ Yᶜ]; exact w.flip.inter
 
@@ -9805,7 +9815,7 @@ end EvansLanoue
 namespace EvansLanoue
 open EvansWord EvansTree Polynomial
 open scoped Classical
-variable {α : Type} [Fintype α] [DecidableEq α] {o : α}
+variable {α : Type} [Fintype α] {o : α}
     {C : Set (Set α × ℕ)} {S R P : Set α} {k d s a : ℕ}
     {h : ValidCuts o C}
 
@@ -9815,7 +9825,6 @@ structure Forked (h : ValidCuts o C) (S R : Set α) (s a : ℕ) : Prop where
   sub : R ⊂ S
   close : ∀ p ∈ AllCuts C, R ⊂ p.1 → p.1 ⊂ S → False
 
-omit [DecidableEq α] in
 theorem Wing.fork (w : Wing h S R s k d a) : Forked h S R s a := by
   refine ⟨w.cut,w.child,Set.ssubset_iff_subset_ne.mpr ⟨w.cover,?_⟩,?_⟩
   · intro he
@@ -9827,7 +9836,7 @@ theorem Wing.fork (w : Wing h S R s k d a) : Forked h S R s a := by
     have he := w.number.symm.trans_lt (Set.ncard_lt_ncard h1)
     omega
 
-omit [DecidableEq α] in
+omit [Fintype α] in
 theorem Forked.turn (w : Forked h S R s a) : Forked h Rᶜ Sᶜ a s := by
   have compl_lt_compl {A B : Set α} (hh : A ⊂ B) : Bᶜ ⊂ Aᶜ := by
     exact Set.ssubset_iff_subset_ne.mpr ⟨Set.compl_subset_compl.mpr hh.1,fun he => hh.2 (compl_inj_iff.mp he).le⟩
@@ -9846,6 +9855,7 @@ theorem Forked.top (w : Forked h S R s a) :
   apply h.unique_weight hp w.upper
   exact Set.Subset.antisymm hs (by_contra fun hn => w.close _ hp hh ⟨hs,hn⟩)
 
+omit [Fintype α] in
 theorem off_side (h : ValidCuts o C) (S R : Set α) :
     off (sideFamily h S) R = sideFamily h (S \ R) := by
   ext p
@@ -9854,6 +9864,8 @@ theorem off_side (h : ValidCuts o C) (S R : Set α) :
 
 theorem outside_labels (S R : Set α) : outside (labels S) R = labels (S \ R) := by
   ext;simp [outside]
+
+variable [DecidableEq α]
 
 theorem others_side (h : ValidCuts o C) (S R : Set α) (a : ℕ) :
     others (sideFamily h S) (labels S) (R,a) = plantedHist C (S \ R) := by
@@ -10233,7 +10245,7 @@ theorem LargestSmall.forest_terminal (hm : LargestSmall h m) (hl : 2*m < Fintype
   intro P hp
   rw [hm.forest_suffix hl I (by rwa [(Finset.mem_powersetCard.mp hp).2])]
 
-omit [DecidableEq α] in
+omit [Fintype α] [DecidableEq α] in
 theorem forestSet_erase {i : ↥(arms h)} (hi : i ∈ I) :
     forestSet h I = armSet h i ∪ forestSet h (I.erase i) := by
   rw [← forestSet_insert,Finset.insert_erase hi]
@@ -12169,16 +12181,13 @@ theorem Weight.grade_eq (h : Weight k x) (j : ℕ) : grade j x = if k = j then x
   · intro a y hy; rw [map_smul,hy];split <;> simp
   · intro w hw; simp [grade,atom,h _ hw]
 
-theorem shifted_grade (hs : 0 < s) (ht : 0 < t) (hne : s ≠ t)
+theorem shifted_grade (ht : 0 < t) (hne : s ≠ t)
     (hx : UnitWord x) (hw : Weight k x) (a : ℕ) :
     grade (t+k) (firstSignal s a x) =
       if a = t then -((s : ℚ) • shift t x) else 0 := by
-  have hz : k ≠ t+k := by omega
   rw [firstSignal,map_sub,map_sub,map_smul,map_smul,map_smul,hw.grade_eq,
     (hw.shifted hx.nonempty s).grade_eq,(hw.shifted hx.nonempty a).grade_eq]
-  by_cases ha : a = t
-  · simp [ha,hz,hne,ht.ne']
-  · simp [ha,hz,hne,ht.ne']
+  by_cases ha : a = t <;> simp [ha,hne,ht.ne']
 
 theorem tie_grade (hs : 0 < s) (ht : 0 < t) (hne : t ≠ s)
     (hx : UnitWord x) (hy : UnitWord y) (hu : UnitWord u) (hv : UnitWord v)
@@ -12187,8 +12196,8 @@ theorem tie_grade (hs : 0 < s) (ht : 0 < t) (hne : t ≠ s)
     (if a = t then x else 0) + (if b = t then y else 0) =
       (if c = t then u else 0) + (if d = t then v else 0) := by
   have hh := congrArg (grade (t+k)) he
-  rw [map_add,map_add,shifted_grade hs ht hne.symm hx h1,shifted_grade hs ht hne.symm hy h2,
-    shifted_grade hs ht hne.symm hu h3,shifted_grade hs ht hne.symm hv h4] at hh
+  rw [map_add,map_add,shifted_grade ht hne.symm hx h1,shifted_grade ht hne.symm hy h2,
+    shifted_grade ht hne.symm hu h3,shifted_grade ht hne.symm hv h4] at hh
   apply shift_inj t
   apply smul_right_injective _ (by positivity : (s : ℚ) ≠ 0)
   apply neg_injective
@@ -14773,7 +14782,7 @@ open scoped Classical
 variable {α : Type} [Fintype α] [DecidableEq α] {C D : Set (Set α × ℕ)} {o b : α}
     {h : ValidCuts o C} {k : ValidCuts b D} {m p Z d : ℕ}
 
-omit [DecidableEq α] in
+omit [Fintype α] [DecidableEq α] in
 theorem cohort_le (h : ValidCuts o C) (m d : ℕ) : cohort h m d ⊆ maximalArms h m :=
   Finset.filter_subset ..
 
@@ -14867,12 +14876,14 @@ theorem newton_values (hc : E.card = F.card)
   refine Finset.sum_congr rfl fun j hj => ?_
   rw [newton_all hh j (Nat.le_of_lt_succ (Finset.mem_range.mp hj))]
 
+omit [DecidableEq ι] [DecidableEq κ] in
 theorem newton_count (hc : E.val.map x = F.val.map y) (q : ℚ) :
     (E.filter (fun i => x i = q)).card = (F.filter (fun i => y i = q)).card := by
   have he := congrArg (Multiset.count q) hc
   simpa only [Multiset.count_map,Multiset.countP_eq_card_filter,Finset.card_def,Finset.filter_val,eq_comm]
     using he
 
+omit [DecidableEq ι] [DecidableEq κ] in
 theorem interpolate {u : ι → W} {v : κ → W}
     (hh : ∀ j ≤ p, ∑ i ∈ E,(x i)^j • u i = ∑ i ∈ F,(y i)^j • v i)
     (P : ℚ[X]) (hp : P.natDegree ≤ p) :
@@ -14886,6 +14897,7 @@ theorem interpolate {u : ι → W} {v : κ → W}
   refine Finset.sum_congr rfl fun j hj => ?_
   rw [← Finset.smul_sum,← Finset.smul_sum,hh j (by have := Finset.mem_range.mp hj; omega)]
 
+omit [DecidableEq κ] in
 theorem weighted_value {u : ι → W} {v : κ → W} {a : ι} {b : κ}
     (hc : E.val.map x = F.val.map y) (ha : a ∈ E) (hb : b ∈ F) (he : x a = y b)
     (hu : ∀ i ∈ E, x i = x a → i = a)
@@ -14895,7 +14907,7 @@ theorem weighted_value {u : ι → W} {v : κ → W} {a : ι} {b : κ}
   let P := ∏ i ∈ E.erase a, (X - C (x i))
   have hp : P.natDegree ≤ E.card - 1 := by
     refine (natDegree_prod_le ..).trans ?_
-    simp [natDegree_X_sub_C,Finset.card_erase_of_mem ha]
+    simp [Finset.card_erase_of_mem ha]
   have hpos : 0 < E.card := Finset.card_pos.mpr ⟨a,ha⟩
   have h := interpolate (fun j hj => hh j (by omega)) P hp
   have hz (q : ℚ) (hi : q ∈ E.val.map x) (hn : q ≠ x a) : eval q P = 0 := by
@@ -15012,9 +15024,8 @@ theorem Bare.noSingle (d : ℕ) : (cohort h m d).card ≠ 1 := by
   · obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero v.west.positive.ne'
     simpa [hi,hj] using v.weighted (stemTest m) d (p := 0) v.lt
 
-omit v [DecidableEq α] in
-theorem cohort_misses (h : ValidCuts o C) {i : ↥(arms h)} (hi : i ∈ maximalArms h m)
-    (hne : i.val.2 ≠ d) :
+omit v [Fintype α] [DecidableEq α] in
+theorem cohort_misses (h : ValidCuts o C) {i : ↥(arms h)} (hne : i.val.2 ≠ d) :
     cohort h m i.val.2 ⊆ maximalArms h m \ cohort h m d := by
   intro j hj
   obtain ⟨hj,he⟩ := Finset.mem_filter.mp hj
@@ -15030,7 +15041,7 @@ theorem Bare.bound (d : ℕ) (hs : ∀ a, ¬CommonStem h m a) :
   have hc : 0 < (cohort h m i.val.2).card :=
     Finset.card_pos.mpr ⟨i,Finset.mem_filter.mpr ⟨hi,rfl⟩⟩
   have hu := v.noSingle i.val.2
-  have hh := Finset.card_le_card (cohort_misses h hi hn)
+  have hh := Finset.card_le_card (cohort_misses (m := m) h hn)
   rw [Finset.card_sdiff_of_subset (cohort_le h m d)] at hh
   omega
 
@@ -16146,6 +16157,7 @@ theorem CommonLength.select (hc : CommonLength h m Z) {i : ↥(arms h)}
     uword,mass_hist,smul_eq_mul,mul_one]
   split <;> simp_all only [armStem]
 
+omit [Fintype α] [DecidableEq α] in
 theorem spread_arms (hi : I ⊆ maximalArms h m) :
     bigArms h (residual h m ∪ I) m = I := by
   ext i
@@ -16153,9 +16165,11 @@ theorem spread_arms (hi : I ⊆ maximalArms h m) :
     Finset.mem_univ,true_and]
   exact ⟨fun h => h.1.resolve_left (not_not.mpr h.2),fun h => ⟨Or.inr h,(Finset.mem_filter.mp (hi h)).2⟩⟩
 
+omit [Fintype α] [DecidableEq α] in
 theorem spread_disjoint (hi : I ⊆ maximalArms h m) : Disjoint (residual h m) I :=
   Finset.disjoint_left.mpr fun _ ha hb => Finset.mem_compl.mp ha (hi hb)
 
+omit [DecidableEq α] in
 theorem spread_card (hm : LargestSmall h m) (hl : 2*m < Fintype.card α)
     (hp : (maximalArms h m).card*m < Fintype.card α)
     (hi : I ⊆ maximalArms h m) (hr : 2 ≤ I.card) :
@@ -16244,6 +16258,7 @@ theorem forest_peaks (h : ValidCuts o C) (I : Finset ↥(arms h)) (H : ℕ) :
     split <;> simp [mass_hist]
   rw [← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul,mul_one]
 
+omit [DecidableEq α] in
 theorem full_height (hm : LargestSmall h m) (hl : 2*m < Fintype.card α) :
     ∃ H, UpperHeight h Finset.univ H ∧ ∃ z ∈ canopy h Finset.univ, centerSpan h {z} = H := by
   obtain ⟨_,_,z,hz,_⟩ := hm.height hl
@@ -16333,13 +16348,14 @@ variable {α : Type} [Fintype α] [DecidableEq α] {C D : Set (Set α × ℕ)} {
     {h : ValidCuts o C} {k : ValidCuts b D} {m p H Z : ℕ} {x : W}
     {E I : Finset ↥(arms h)}
 
+omit [DecidableEq α] in
 theorem CommonLength.partition (hc : CommonLength h m Z) (f : ↥(arms h) → W) :
     ∑ i ∈ maximalArms h m,f i = ∑ d ∈ Finset.range (Z+1),∑ i ∈ cohort h m d,f i := by
   simp only [cohort,Finset.sum_filter]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i hi => ?_
   have ha : i.val.2 ≤ Z := by rw [← hc i hi,armLength,arm_total];omega
-  simp [Finset.mem_range,Nat.lt_succ.mpr ha]
+  simp [Finset.mem_range,Nat.lt_succ_iff.mpr ha]
 
 theorem omitted_eq (h : ValidCuts o C) (m d : ℕ) :
     omitted h m d 1 = (cohort h m d).card • pool h (maximalArms h m) 1 -
@@ -16611,6 +16627,7 @@ open scoped Classical
 variable {α : Type} [Fintype α] [DecidableEq α] {C D : Set (Set α × ℕ)} {o b : α}
     {h : ValidCuts o C} {k : ValidCuts b D} {m Z : ℕ}
 
+omit [DecidableEq α] in
 theorem LargestSmall.only (hm : LargestSmall h m) (hl : 2*m < Fintype.card α)
     (hr : (maximalArms h m).card = 1) : ∃ S s, slices h m = {(S,s)} := by
   obtain ⟨i,hi⟩ := Finset.card_eq_one.mp hr
@@ -18014,7 +18031,7 @@ theorem exists_addMonoidHom_pos_nat_on_finset :
   intro S
   classical
   let V : Submodule ℚ ℝ := Submodule.span ℚ (S : Set ℝ)
-  haveI : FiniteDimensional ℚ V := FiniteDimensional.span_of_finite ℚ S.finite_toSet
+  have : FiniteDimensional ℚ V := FiniteDimensional.span_of_finite ℚ S.finite_toSet
   let b := Module.finBasis ℚ V
   have hrepr : ∀ v : V, (v : ℝ) = ∑ i, (b.repr v i : ℝ) * (b i : ℝ) := by
     intro v
@@ -18061,7 +18078,7 @@ theorem exists_addMonoidHom_pos_nat_on_finset :
   have hg_apply : ∀ v : V, g v = ∑ i, b.repr v i * q i := by
     intro v
     conv_lhs => rw [← b.sum_repr v]
-    simp [g, map_sum, map_smul, b.constr_basis]
+    simp [g]
   have hg_pos : ∀ x ∈ Spos, ∀ hxV : x ∈ V, 0 < g ⟨x, hxV⟩ := by
     intro x hx hxV
     let v : V := ⟨x, hxV⟩
@@ -18109,14 +18126,14 @@ theorem exists_addMonoidHom_pos_nat_on_finset :
     · exact zero_lt_one
   let h : V →ₗ[ℚ] ℚ := (D : ℚ) • g
   obtain ⟨W, hVW⟩ := Submodule.exists_isCompl V
-  let proj : ℝ →ₗ[ℚ] V := V.linearProjOfIsCompl W hVW
+  let proj : ℝ →ₗ[ℚ] V := V.projectionOnto W hVW
   let F : ℝ →ₗ[ℚ] ℝ := (Algebra.linearMap ℚ ℝ).comp (h.comp proj)
   refine ⟨F.toAddMonoidHom, ?_⟩
   intro x hxS hxpos
   have hxV : x ∈ V := Submodule.subset_span hxS
   have hxSpos : x ∈ Spos := Finset.mem_filter.mpr ⟨hxS, hxpos⟩
   have hproj : proj x = ⟨x, hxV⟩ :=
-    Submodule.linearProjOfIsCompl_apply_left hVW ⟨x, hxV⟩
+    Submodule.projectionOnto_apply_left hVW ⟨x, hxV⟩
   have hFx : F.toAddMonoidHom x = ((h ⟨x, hxV⟩ : ℚ) : ℝ) := by
     change (h (proj x) : ℝ) = (h ⟨x, hxV⟩ : ℝ)
     rw [hproj]
