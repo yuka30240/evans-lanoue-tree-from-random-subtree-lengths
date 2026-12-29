@@ -11,8 +11,8 @@ This answers [Question 1.1 of Evans and Lanoue](https://arxiv.org/abs/1506.01091
 Pick a uniformly random ordering $Y_1,\ldots,Y_n$ of the leaves of a tree $T$. After each new leaf, measure the total length of the smallest connected subtree containing the leaves seen so far. Write
 
 ```math
-W_k = \operatorname{length}\bigl(\operatorname{span}_T\{Y_1,\ldots,Y_k\}\bigr),
-\qquad L_T = \operatorname{Law}(W_2,\ldots,W_n).
+W_k = \mathrm{length}\bigl(\mathrm{span}_T\{Y_1,\ldots,Y_k\}\bigr),
+\qquad L_T = \mathrm{Law}(W_2,\ldots,W_n).
 ```
 
 You are given the probability of every **complete sequence** of measurements. The identities of the sampled leaves are hidden. Can two different trees produce the same data?
@@ -72,7 +72,7 @@ For integer edge lengths, a tree with a marked root $o$ has a useful polynomial
 
 ```math
 P_o(x,y) = \sum_{A\subseteq \mathrm{Leaves}(T)}
-  x^{|A|} y^{\operatorname{length}(\operatorname{span}_T(A\cup\{o\}))}.
+  x^{|A|} y^{\mathrm{length}(\mathrm{span}_T(A\cup\{o\}))}.
 ```
 
 To recover the coefficient of $x^k y^\ell$ from the rooted history, count the full leaf orders whose first $k$ gains sum to $\ell$ and divide by $k!(n-k)!$. Each set of $k$ leaves gives $k!$ ordered prefixes, each with $(n-k)!$ completions.
@@ -192,7 +192,7 @@ Suppress degree-two vertices, replacing each chain by one edge of the same total
 r=\min\{n,\,2C(K)-1\}.
 ```
 
-For a path on $m$ vertices the nonempty connected sets are the $m(m+1)/2$ intervals, so $r=\min\{n,m(m+1)+1\}$. The bound $2C(K)-1$ depends only on the core. [Lin's Theorem 3.4](https://arxiv.org/pdf/2612.02091#page=11) shows that no fixed prefix length works across all cores.
+For a path on $m$ vertices the nonempty connected sets are the $m(m+1)/2$ intervals, so $`r=\min\{n,m(m+1)+1\}`$. The bound $2C(K)-1$ depends only on the core. [Lin's Theorem 3.4](https://arxiv.org/pdf/2612.02091#page=11) shows that no fixed prefix length works across all cores.
 
 ### Sampling with replacement
 
@@ -215,7 +215,7 @@ Fix a class of trees. Let $r(n)$ be the least $r$ for which the joint law of $(W
 For $n\ge 4$, the joint law of $(W_2,\ldots,W_{n-1})$ determines the final measurement via the identity
 
 ```math
-W_n = \max\operatorname{supp}(W_{n-1}) + \min\operatorname{supp}(W_3-W_2).
+W_n = \max\,\mathrm{supp}(W_{n-1}) + \min\,\mathrm{supp}(W_3-W_2).
 ```
 
 Let $x$ be a leaf with a shortest pendant edge. Omitting $x$ maximizes $W_{n-1}$, losing just that edge. The third leaf always adds at least its own pendant length. Since the neighbor of $x$ has degree at least three, we can choose two other leaves whose path passes through that neighbor. Adding $x$ third then attains the minimum.
@@ -229,12 +229,12 @@ Since $W_n$ is the total length of $T$, it is the same for every leaf order. App
 Let $T_A$ be the subtree spanned by $A$ after suppressing degree-two vertices and summing lengths along each chain. The first $r$ leaves form a uniform subset and appear in uniformly random order within it. Thus the prefix law is itself a mixture.
 
 ```math
-\operatorname{Law}_T(W_2,\ldots,W_r)
+\mathrm{Law}_T(W_2,\ldots,W_r)
 = \frac{1}{\binom{n}{r}}
   \sum_{\substack{A\subseteq\mathrm{Leaves}(T)\\ |A|=r}} L_{T_A}.
 ```
 
-When does this average determine the distribution of $T_A$? More generally, [Lin asks](https://arxiv.org/pdf/2612.02091#page=27) which classes of random trees allow recovery of the mixing law $\pi$ from $\int L_S\,d\pi(S)$. Distinct trees have distinct laws, but different mixtures can coincide. Lin proves identifiability for [ultrametric trees](https://arxiv.org/pdf/2612.02091#page=19) and gives a counterexample for [three-leaf stars](https://arxiv.org/pdf/2612.02091#page=23).
+When does this average determine the distribution of $T_A$? More generally, [Lin asks](https://arxiv.org/pdf/2612.02091#page=27) which classes of random trees allow recovery of the mixing law $\pi$ from $`\int L_S\,d\pi(S)`$. Distinct trees have distinct laws, but different mixtures can coincide. Lin proves identifiability for [ultrametric trees](https://arxiv.org/pdf/2612.02091#page=19) and gives a counterexample for [three-leaf stars](https://arxiv.org/pdf/2612.02091#page=23).
 
 For stars with $n\ge 3$ leaves and a known set of $m$ possible edge lengths, [He (2026)](https://doi.org/10.5281/zenodo.24802446) proves identifiability whenever $m\le 2n-2$. For $m\ge 2n-1$, arithmetic progressions admit indistinguishable mixtures, while sets with distinct unordered pair sums (allowing repetition) still give identifiability. Which length sets suffice for trees with exactly two internal vertices?
 
