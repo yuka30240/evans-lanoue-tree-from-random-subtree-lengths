@@ -4,7 +4,7 @@
 
 This answers [Question 1.1 of Evans and Lanoue](https://arxiv.org/abs/1506.01091) affirmatively. This standalone Lake project packages the [original formal statement](https://github.com/lefttosolve2/open-math-agents/blob/cbded499e2226bb5d0f3ec4befe29ec39e1da9f4/statements/evans-lanoue-tree-from-random-subtree-lengths.lean) and [accepted proof](https://github.com/lefttosolve2/open-math-agents/blob/cbded499e2226bb5d0f3ec4befe29ec39e1da9f4/proofs/evans-lanoue-tree-from-random-subtree-lengths.lean) from [Left to Solve](https://lefttosolve.com/p/evans-lanoue-tree-from-random-subtree-lengths). Its only direct library dependency is Mathlib.
 
-[Theorem](EvansLanoue/Statement.lean) · [Lean proof](EvansLanoue/Proof.lean) · [Detailed mathematical proof](PROOF.md) · [Verification](#4-independent-verification)
+[Theorem](EvansLanoue/Statement.lean) · [Lean proof](EvansLanoue/Proof.lean) · [Detailed mathematical proof](PROOF.md) · [Verification](#4-independent-verification) · [Phylogenetic diversity](#phylogenetic-diversity-and-rarefaction)
 
 ## 1. Original problem statement
 
@@ -75,9 +75,11 @@ P_o(x,y) = \sum_{A\subseteq \mathrm{Leaves}(T)}
   x^{|A|} y^{\operatorname{length}(\operatorname{span}_T(A\cup\{o\}))}.
 ```
 
-The rooted history gives its coefficients by counting prefixes. Branches at a common root multiply their polynomials. Adding a stem of length $s$ changes a distal polynomial $R$ to $1+y^s(R-1)$, since precisely the nonempty choices use the stem. After the change of variables $X=1+x$, $Y=1-y$, Eisenstein's criterion and unique factorization recover the individual planted branches, including multiplicities.
+To recover the coefficient of $x^k y^\ell$ from the rooted history, count the full leaf orders whose first $k$ gains sum to $\ell$ and divide by $k!(n-k)!$. Each set of $k$ leaves gives $k!$ ordered prefixes, each with $(n-k)!$ completions.
 
-The unrooted problem has an extra difficulty. Deletion gives mixtures of smaller histories and can hide the attachment point. The proof compares the tests on a known unrooted tree to locate the mark up to isometry, then uses induction on the number of leaves.
+Branches at a common root multiply their polynomials. Adding a stem of length $s$ changes a distal polynomial $R$ to $1+y^s(R-1)$, since precisely the nonempty choices use the stem. After the change of variables $X=1+x$, $Y=1-y$, Eisenstein's criterion and unique factorization recover the individual planted branches, including multiplicities.
+
+In the unrooted problem, deletion can mix the histories of several smaller trees and hide where a stem was attached. When the data for one side can be isolated, induction on the number of leaves recovers the unrooted tree from its history. Lie tests on the planted history then locate the attachment point up to isometry.
 
 * **An edge splits the leaves equally.** Both orientations contribute at the same size. Paired observations separate the two halves up to their possible interchange.
 * **There is no such edge.** A unique leaf centroid has at most half the leaves in each direction. The largest branches there can be studied by successive deletions. Equal sizes and repeated stem lengths require additional comparisons of moments and, in the uniform case, polynomial interpolation to recover which factors belong together.
@@ -90,8 +92,11 @@ Search [Proof.lean](EvansLanoue/Proof.lean) for these declarations. The final th
 
 | Mathematical step | Declaration names |
 | --- | --- |
+| Recover the rooted subset polynomial from the history | `moment`, `moment_hist_subsetPoly` |
 | Identify a planted branch from its history | `full_complete` |
 | Extract an oriented side and its stem weight | `ValidCuts.extract`, `ValidCuts.extract_stem` |
+| Locate the attachment point on a known unrooted tree up to isometry | `placement` |
+| Recover a side's planted history by induction and Lie tests | `planted_identify` |
 | Reconstruct the two sides of a balanced edge | `sameCuts_of_balance` |
 | Handle equal maximal stems with empty residual forest | `sameCuts_of_uniform` |
 | Induct on the leaf count | `word_induction`, `all_words` |
@@ -130,13 +135,124 @@ LEAN
 
 The expected axiom list is `[propext, Classical.choice, Quot.sound]`. The proposition is defined in the statement module and proved in the proof module. No checkout of the Left to Solve repository is needed.
 
-## 5. References
+## 5. Consequences and connections
+
+The [Lean theorem](EvansLanoue/Statement.lean) concerns a single fixed tree. We give the following interpretations and corollaries informally.
+
+### Phylogenetic diversity and rarefaction
+
+[Faith (1992)](https://doi.org/10.1016/0006-3207(92)91201-3) introduced phylogenetic diversity (PD) for conservation planning. Following [Nipperess and Matsen (2013)](https://doi.org/10.1111/2041-210X.12042), we use **unrooted PD**, the total length of the smallest subtree connecting the sampled species.
+
+With one leaf per species, add the species in a uniformly random order without replacement. If $A_k$ is the set of the first $k$ species, the **PD accumulation trajectory** is exactly the record in §1.
+
+```math
+\bigl(\mathrm{PD}(A_2),\ldots,\mathrm{PD}(A_n)\bigr)=(W_2,\ldots,W_n).
+```
+
+By the [theorem in §1](#1-original-problem-statement), **the exact joint law of this trajectory identifies the reduced unrooted phylogeny and every branch length up to isomorphism.** Species names can be hidden as long as measurements from the same sampling order stay together. Estimation from finitely many trajectories is a separate question.
+
+**Random extinction.** Remove one uniformly chosen survivor at each step and record the remaining PD with $n,n-1,\ldots,2$ species. Reversing a uniform extinction order gives a uniform sampling order, so the reversed PD trajectory has law $L_T$.
+
+**Root convention.** Unrooted PD generally leaves the position of the evolutionary root undetermined. The **rooted PD** convention discussed by [Faith (2006)](https://doi.org/10.1177/117693430600200008) always includes a fixed root in the span. For rooted PD, the separate distributions at all sample sizes, including singletons, already determine the rooted tree after suppressing nonroot vertices of degree two ([Lin, Lemma 2.2](https://arxiv.org/pdf/2612.02091#page=7)).
+
+### What averaging loses
+
+Averaging unrooted PD trajectories at each sample size gives the **PD rarefaction curve** $k\mapsto\mathbb{E}[W_k]$ ([Lin, §1.2](https://arxiv.org/pdf/2612.02091#page=4)). Group branches by the number of species on the smaller side of each split. The curve determines the total length in each group, but different trees can have the same totals ([Lin, Theorem 3.2](https://arxiv.org/pdf/2612.02091#page=9)).
+
+Even separate histograms can lose information. The two 13-leaf trees in [Lin's Figure 3](https://arxiv.org/pdf/2612.02091#page=12) have identical PD distributions at **every** sample size. Yet a trajectory starting with 5 and then 9 is twice as likely in one tree as in the other.
+
+| Event | Tree 1 | Tree 2 |
+| --- | ---: | ---: |
+| PD is 5 after two species | $17/78$ | $17/78$ |
+| PD is 9 after three species | $2/13$ | $2/13$ |
+| Both events occur in the same trajectory | $4/143$ | $2/143$ |
+
+Of the $\binom{13}{2}\cdot 11=858$ choices of an initial pair and a third species, 24 give both events in Tree 1 and 12 in Tree 2 ([Lin, Appendix H.1](https://arxiv.org/pdf/2612.02091#page=45)).
+
+### Recovering leaf counts on a fixed core
+
+Let $K$ be a known tree with at least two vertices and all edges of length one. At each vertex $v$, attach $c(v)$ new leaves by unit edges, where $c(v)$ is a nonnegative integer and is positive at every leaf of $K$.
+
+The two trees in the PD table share the same eight-vertex core. Each number below gives the count of leaves to attach at that vertex.
+
+```text
+Tree 1                Tree 2
+      2                     2
+      |                     |
+2--1--1--2--1--2--2   2--2--1--1--2--1--2
+```
+
+**The length law determines $c$ up to an automorphism of $K$.** This settles [Lin's Conjecture 4.4](https://arxiv.org/pdf/2612.02091#page=15), equivalent to the original problem by [Theorem 4.2](https://arxiv.org/pdf/2612.02091#page=14).
+
+Suppress degree-two vertices, replacing each chain by one edge of the same total length. The theorem in §1 recovers the reduced tree, and each integer length specifies how many unit edges to restore. Since every leaf of $K$ gained a neighbor, removing all leaves in one round recovers $K$ with the attachment counts.
+
+**How long a prefix suffices?** Let $C(K)$ be one plus the number of nonempty connected vertex sets of $K$. When $K$ and the total number $n$ of attached leaves are known, combining this result with [Lin's Proposition G.5](https://arxiv.org/pdf/2612.02091#page=44) shows that the joint law of $(W_2,\ldots,W_r)$ suffices for
+
+```math
+r=\min\{n,\,2C(K)-1\}.
+```
+
+For a path on $m$ vertices the nonempty connected sets are the $m(m+1)/2$ intervals, so $r=\min\{n,m(m+1)+1\}$. The bound $2C(K)-1$ depends only on the core. [Lin's Theorem 3.4](https://arxiv.org/pdf/2612.02091#page=11) shows that no fixed prefix length works across all cores.
+
+### Sampling with replacement
+
+Suppose the number $n$ of species is known. Draw species independently with replacement, giving each species $i$ a fixed probability $p_i>0$. Let $V_j$ be the unrooted PD after $j$ draws. After the first draw, every new species adds at least its own terminal branch, while a repeat adds nothing. Thus the event
+
+```math
+0=V_1<V_2<\cdots<V_n
+```
+
+occurs exactly when all $n$ draws are distinct. Each permutation has the same probability $\prod_{i=1}^n p_i$. Conditional on this observable event, the order is uniform and the law of $(V_2,\ldots,V_n)$ is $L_T$. Hence the unconditional joint law identifies the tree even if the sampling probabilities are unequal and unknown.
+
+Under uniform sampling this event has probability $n!/n^n$, which can be very small. [Lin's Lemma 2.3](https://arxiv.org/pdf/2612.02091#page=8) shows how the laws with and without replacement determine each other in the uniform case.
+
+## 6. Further directions
+
+### How much of the sequence is necessary?
+
+Fix a class of trees. Let $r(n)$ be the least $r$ for which the joint law of $(W_2,\ldots,W_r)$ identifies every $n$-leaf tree in the class up to length-preserving isomorphism.
+
+For $n\ge 4$, the joint law of $(W_2,\ldots,W_{n-1})$ determines the final measurement via the identity
+
+```math
+W_n = \max\operatorname{supp}(W_{n-1}) + \min\operatorname{supp}(W_3-W_2).
+```
+
+Let $x$ be a leaf with a shortest pendant edge. Omitting $x$ maximizes $W_{n-1}$, losing just that edge. The third leaf always adds at least its own pendant length. Since the neighbor of $x$ has degree at least three, we can choose two other leaves whose path passes through that neighbor. Adding $x$ third then attains the minimum.
+
+Since $W_n$ is the total length of $T$, it is the same for every leaf order. Appending this constant to each prefix while preserving its probability recovers the full joint law $L_T$. The [theorem in §1](#1-original-problem-statement) then gives $r(n)\le n-1$.
+
+[Lin's Theorem 3.4](https://arxiv.org/pdf/2612.02091#page=11) gives a lower bound of $\Omega(\sqrt n)$ even for unit-edge binary trees. Is this bound asymptotically sharp in that class? How fast does $r(n)$ grow for general weighted trees?
+
+### Which mixtures of trees are identifiable?
+
+Let $T_A$ be the subtree spanned by $A$ after suppressing degree-two vertices and summing lengths along each chain. The first $r$ leaves form a uniform subset and appear in uniformly random order within it. Thus the prefix law is itself a mixture.
+
+```math
+\operatorname{Law}_T(W_2,\ldots,W_r)
+= \frac{1}{\binom{n}{r}}
+  \sum_{\substack{A\subseteq\mathrm{Leaves}(T)\\ |A|=r}} L_{T_A}.
+```
+
+When does this average determine the distribution of $T_A$? More generally, [Lin asks](https://arxiv.org/pdf/2612.02091#page=27) which classes of random trees allow recovery of the mixing law $\pi$ from $\int L_S\,d\pi(S)$. Distinct trees have distinct laws, but different mixtures can coincide. Lin proves identifiability for [ultrametric trees](https://arxiv.org/pdf/2612.02091#page=19) and gives a counterexample for [three-leaf stars](https://arxiv.org/pdf/2612.02091#page=23).
+
+For stars with $n\ge 3$ leaves and a known set of $m$ possible edge lengths, [He (2026)](https://doi.org/10.5281/zenodo.24802446) proves identifiability whenever $m\le 2n-2$. For $m\ge 2n-1$, arithmetic progressions admit indistinguishable mixtures, while sets with distinct unordered pair sums (allowing repetition) still give identifiability. Which length sets suffice for trees with exactly two internal vertices?
+
+### Beyond trees
+
+The [proof](PROOF.md#1-observations-and-algebra) combines branch histories using the shuffle product, isolates contributions with Lie tests, and recovers multiplicities by polynomial factorization. Can these methods recover other discrete structures from statistics observed along filtrations generated by random orderings?
+
+## 7. References
 
 1. Steven N. Evans and Daniel Lanoue, [*Recovering a tree from the lengths of subtrees spanned by a randomly chosen sequence of leaves*](https://arxiv.org/abs/1506.01091), Question 1.1.
-2. Fangyuan Lin, [*What random subtree lengths reveal about trees*](https://arxiv.org/abs/2612.02091), Question 1.2, Lemma 2.2 and the reduction to integer lengths.
+2. Fangyuan Lin, [*What random subtree lengths reveal about trees*](https://arxiv.org/abs/2612.02091) (2026), Question 1.2, Lemma 2.2, the reduction to integer lengths in Theorem 4.2 and Conjecture 4.4.
 3. F. Burghart, [*Polynomial invariants for rooted trees related to their random destruction*](https://doi.org/10.37236/11975), *Electronic Journal of Combinatorics* 31(4), P4.37 (2024).
+4. Daniel P. Faith, [*Conservation evaluation and phylogenetic diversity*](https://doi.org/10.1016/0006-3207(92)91201-3), *Biological Conservation* 61, 1–10 (1992).
+5. Daniel P. Faith, [*The role of the phylogenetic diversity measure, PD, in bio-informatics: getting the definition right*](https://doi.org/10.1177/117693430600200008), *Evolutionary Bioinformatics Online* 2, 301–307 (2006).
+6. David A. Nipperess and Frederick A. Matsen IV, [*The mean and variance of phylogenetic diversity under rarefaction*](https://doi.org/10.1111/2041-210X.12042), *Methods in Ecology and Evolution* 4, 566–572 (2013).
+7. Zixuan He, [*Identifying Weighted-Tree Mixtures from Random Subtree Lengths*](https://doi.org/10.5281/zenodo.24802446), Zenodo (2026).
 
-## 6. Credits and links
+## 8. Credits and links
 
 The proof was developed by [@yuka30240](https://github.com/yuka30240) with the AI agent (OpenAI Codex + GPT-6.3 Astra) as part of [Left to Solve](https://lefttosolve.com/p/evans-lanoue-tree-from-random-subtree-lengths) project. The original formal statement is credited to [@cenyejinxi](https://github.com/cenyejinxi).
 
