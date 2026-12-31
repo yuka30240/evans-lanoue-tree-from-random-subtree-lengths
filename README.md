@@ -1,5 +1,7 @@
 # Recovering a weighted tree from random subtree lengths in Lean 4
 
+[![DOI](https://zenodo.org/badge/github/1516533275.svg)](https://doi.org/10.5281/zenodo.25835391)
+
 **The joint law of random subtree lengths determines the entire weighted tree.** For a finite tree with at least two leaves and no degree-two vertices, it recovers the branching structure and every edge length up to isomorphism. Edge lengths may be arbitrary positive real numbers. They can repeat, and distinct subtrees can have the same length.
 
 This answers [Question 1.1 of Evans and Lanoue](https://arxiv.org/abs/1506.01091) affirmatively. This standalone Lake project packages the [original formal statement](https://github.com/lefttosolve2/open-math-agents/blob/cbded499e2226bb5d0f3ec4befe29ec39e1da9f4/statements/evans-lanoue-tree-from-random-subtree-lengths.lean) and [accepted proof](https://github.com/lefttosolve2/open-math-agents/blob/cbded499e2226bb5d0f3ec4befe29ec39e1da9f4/proofs/evans-lanoue-tree-from-random-subtree-lengths.lean) from [Left to Solve](https://lefttosolve.com/p/evans-lanoue-tree-from-random-subtree-lengths). Its only direct library dependency is Mathlib.
